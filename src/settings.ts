@@ -18,6 +18,8 @@ export class PlacesSettingTab extends PluginSettingTab {
     if (Object.keys(change).length) void this.plugin.save(change);
   }, 500, true);
 
+  private stopListening = () => {};
+
   constructor(app: App, private plugin: MyPlaces) {
     super(app, plugin);
   }
@@ -29,6 +31,7 @@ export class PlacesSettingTab extends PluginSettingTab {
   }
 
   hide(): void {
+    this.stopListening();
     this.flush.run();
     if (this.rowsChanged) {
       this.rowsChanged = false;
@@ -82,6 +85,12 @@ export class PlacesSettingTab extends PluginSettingTab {
       })
     );
 
+    new Setting(el).setName(S.sync.title).setDesc(S.sync.about).setHeading();
+    const devices = el.createDiv();
+    this.deviceRows(devices);
+    this.stopListening();
+    this.stopListening = plugin.devices.onChange(() => this.deviceRows(devices));
+
     new Setting(el).setName(T.map).setHeading();
     new Setting(el).setName(T.baseMap).setDesc(T.baseMapDesc).addDropdown((d) => d.addOptions(T.baseMaps).setValue(s.baseMap).onChange((v) => now({ baseMap: v as Settings["baseMap"] }, true)));
     if (s.baseMap === "custom") {
@@ -102,6 +111,28 @@ export class PlacesSettingTab extends PluginSettingTab {
     if (s.search !== "off" || s.details !== "off") address("nominatimUrl", T.nominatimUrl, "https://nominatim.openstreetmap.org");
     if (s.details !== "off") address("overpassUrl", T.overpassUrl, "https://overpass-api.de");
     el.scrollTop = scroll;
+  }
+
+  private deviceRows(el: HTMLElement): void {
+    const { devices } = this.plugin;
+    const D = S.sync;
+    el.empty();
+    const { sync, link } = devices;
+    if (link !== "ready" || !sync) {
+      const old = link === "old";
+      new Setting(el).setName(old ? D.old : D.missing).setDesc(old ? D.oldHint : D.missingHint);
+    } else {
+      if (!sync.devices.length) new Setting(el).setName(D.nobody).setDesc(D.nobodyHint).addButton((b) => b.setButtonText(D.connect).onClick(() => devices.openLink()));
+      for (const d of sync.devices) {
+        const on = !["absent", "off", "asked"].includes(d.state);
+        const row = new Setting(el).setName(d.name).setDesc(d.state === "synced" && d.left ? D.left(d.left) : D.states[d.state]);
+        if (on && d.state !== "waiting") row.addButton((b) => b.setButtonText(D.now).setDisabled(d.state === "syncing").onClick(() => sync.syncNow()));
+        if (d.state !== "absent") row.addToggle((t) => t.setValue(on).onChange((v) => sync.setSync(d.id, v)));
+      }
+    }
+    for (const a of sync?.away ?? []) {
+      new Setting(el).setName(a.name).setDesc(D.away(a.last ? new Date(a.last).toLocaleString() : D.never)).addExtraButton((b) => b.setIcon("trash-2").setTooltip(D.forget).onClick(() => sync?.forget(a.key)));
+    }
   }
 
   private freeName(name: string, taken: { name: string }[]): string {

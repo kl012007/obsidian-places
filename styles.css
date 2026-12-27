@@ -293,8 +293,9 @@
 .mp-set-category[open] > :not(summary) { margin-inline: 32px 4px; }
 .mp-set-row.is-criterion { padding: 3px 0; }
 
-/* ---- Phones: the last word ---- */
-.my-places .mp-icon-button, .mp-block .mp-icon-button, .mp-modal .mp-icon-button { padding: 0; }
+/* ---- Phones and tablets: the last word ---- */
+/* On tablets, Obsidian pads every button so much that nothing is left for an icon. Repeated to weigh more than its rule. */
+.mp-icon-button.mp-icon-button.mp-icon-button { padding: 0; }
 .my-places.is-narrow:not(.is-side-open) :is(.mp-filter, .mp-rows) { visibility: hidden; }
 .is-phone .mp-scores .mp-score-table tbody th { overflow-wrap: break-word; }
 .is-phone .mp-score-table td.mp-score-cell { width: auto; }

@@ -2,6 +2,7 @@ import { normalizePath, Notice, Plugin, TFile } from "obsidian";
 import { PlaceBlock } from "./block";
 import { addVisit } from "./card";
 import { distance } from "./geo";
+import { Devices } from "./devices";
 import { Library } from "./library";
 import type { Place } from "./place";
 import { Providers } from "./providers";
@@ -20,12 +21,15 @@ export default class MyPlaces extends Plugin {
   settings!: Settings;
   library!: Library;
   providers!: Providers;
+  devices!: Devices;
 
   async onload(): Promise<void> {
     this.settings = readSettings(await this.loadData());
     setVersion(this.manifest.version);
     this.providers = new Providers(() => this.settings);
     this.library = this.addChild(new Library(this.app, () => this.settings));
+
+    this.devices = this.addChild(new Devices(this));
 
     this.registerView(VIEW, (leaf) => new MapView(leaf, this));
     this.registerMarkdownCodeBlockProcessor("place", (source, el, context) => context.addChild(new PlaceBlock(el, source, context, this)));
@@ -58,6 +62,7 @@ export default class MyPlaces extends Plugin {
     forPlace("score", S.commands.score, (p) => new ScoreModal(this, p).open());
     forPlace("visit", S.commands.visit, (p) => void addVisit(this.library, p));
     forPlace("details", S.commands.details, (p) => void this.fillIn(p));
+    this.addCommand({ id: "sync", name: S.sync.command, callback: () => this.devices.syncNow() });
     this.addCommand({ id: "table", name: S.commands.base, callback: () => void this.openTable() });
   }
 
@@ -70,7 +75,10 @@ export default class MyPlaces extends Plugin {
   async save(change: Partial<Settings>): Promise<void> {
     this.settings = { ...this.settings, ...change };
     await this.saveData(this.settings);
-    if ("lists" in change || "categories" in change) this.library.readAll();
+    if ("lists" in change || "categories" in change) {
+      this.library.readAll();
+      this.devices.setupChanged();
+    }
     const looks = LOOKS.some((k) => k in change);
     this.views().forEach((v) => v.settingsChanged(looks));
   }

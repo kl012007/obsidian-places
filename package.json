@@ -13,6 +13,7 @@
     "@types/node": "^26.6.12",
     "@types/topojson-client": "^3.1.5",
     "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
     "happy-dom": "^21.0.4",
     "maplibre-gl": "^6.23.1",
     "obsidian": "^1.16.0",

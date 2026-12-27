@@ -1,0 +1,5 @@
+{"version":0.6,"generator":"Overpass API","elements":[
+{"type":"way","id":2,"center":{"lat":41.0262,"lon":28.9745},"tags":{"name":"Müze","name:en":"Museum of Things","tourism":"museum","addr:street":"Uzun Sokak","addr:housenumber":"4","addr:city":"Istanbul"}},
+{"type":"node","id":1,"lat":41.0257,"lon":28.9741,"tags":{"name":"Kahve","amenity":"cafe","cuisine":"coffee_shop;breakfast","contact:phone":"+90 1;+90 2","website":"kahve.example","opening_hours":"24/7"}},
+{"type":"node","id":3,"lat":41.0257,"lon":28.9741,"tags":{"shop":"kiosk"}}
+]}

@@ -95,6 +95,13 @@ describe("asking servers", () => {
     expect(await providers().article({ ...at, name: "Neve Shalom Synagogue", kind: "restaurant" })).toBeNull();
   });
 
+  it("finds what a link with a name and a spot means, unless it is elsewhere", async () => {
+    answers.set(/nominatim.*search/, { text: JSON.stringify(towerAnswer()) });
+    const p = providers();
+    expect(await p.locate({ name: "Galata Kulesi", at: { lat: 41.0257, lng: 28.9742 } })).toMatchObject({ hours: "09:00-20:30" });
+    expect(await p.locate({ name: "Galata Kulesi", at: { lat: 48, lng: 2 } })).toBeNull();
+  });
+
   it("asks nobody if that is switched off", async () => {
     const p = providers({ search: "off", details: "off", wikipedia: false });
     expect(await p.draft({ name: "x", lat: 1, lng: 1, kind: "sight", address: "", city: "", country: "", osm: { type: "node", id: 1 } })).toMatchObject({ name: "x" });

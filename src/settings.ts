@@ -58,20 +58,20 @@ export class PlacesSettingTab extends PluginSettingTab {
     );
 
     new Setting(el).setName(T.lists).setDesc(T.listsDesc).setHeading();
-    s.lists.forEach((list, i) => this.list(el, list, i));
+    s.lists.forEach((list, i) => this.listRow(el, list, i));
     new Setting(el).addButton((b) =>
       b.setButtonText(T.addList).onClick(() => {
         const color = COLORS.find((c) => !s.lists.some((l) => l.color === c)) ?? COLORS[0];
-        now({ lists: [...s.lists, { name: this.free(T.newList, s.lists), color, visited: false }] }, true);
+        now({ lists: [...s.lists, { name: this.freeName(T.newList, s.lists), color, visited: false }] }, true);
       })
     );
 
     new Setting(el).setName(T.categories).setDesc(T.categoriesDesc).setHeading();
-    s.categories.forEach((c, i) => this.category(el, c, i));
+    s.categories.forEach((c, i) => this.categoryRows(el, c, i));
     new Setting(el).addButton((b) =>
       b.setButtonText(T.addCategory).onClick(() => {
         this.unfolded.add(s.categories.length);
-        now({ categories: [...s.categories, { id: "", name: this.free(T.newCategory, s.categories), icon: "map-pin", criteria: [{ name: T.overall, weight: 1 }] }] }, true);
+        now({ categories: [...s.categories, { id: "", name: this.freeName(T.newCategory, s.categories), icon: "map-pin", criteria: [{ name: T.overall, weight: 1 }] }] }, true);
       })
     );
     new Setting(el).setName(T.resetCategories).setDesc(T.resetCategoriesDesc).addButton((b) =>
@@ -104,14 +104,14 @@ export class PlacesSettingTab extends PluginSettingTab {
     el.scrollTop = scroll;
   }
 
-  private free(name: string, taken: { name: string }[]): string {
+  private freeName(name: string, taken: { name: string }[]): string {
     let free = name;
     for (let i = 2; taken.some((t) => t.name.toLowerCase() === free.toLowerCase()); i++) free = `${name} ${i}`;
     return free;
   }
 
   /** A name field that changes the notes too, once someone is done typing. */
-  private name(parent: HTMLElement, value: string, label: string, done: (name: string) => Promise<void>): HTMLInputElement {
+  private nameField(parent: HTMLElement, value: string, label: string, done: (name: string) => Promise<void>): HTMLInputElement {
     const input = parent.createEl("input", { value, attr: { type: "text", "aria-label": label, maxlength: "40" } });
     input.addEventListener("change", () => {
       const name = input.value.trim();
@@ -121,13 +121,13 @@ export class PlacesSettingTab extends PluginSettingTab {
     return input;
   }
 
-  private list(el: HTMLElement, list: PlaceList, i: number): void {
+  private listRow(el: HTMLElement, list: PlaceList, i: number): void {
     const { plugin } = this;
     const change = (part: Partial<PlaceList>) => plugin.save({ lists: plugin.settings.lists.map((l, j) => (i === j ? { ...l, ...part } : l)) });
     const row = el.createDiv("mp-set-row");
     const color = row.createEl("input", { value: list.color, attr: { type: "color", "aria-label": `${T.color}: ${list.name}` } });
     color.addEventListener("change", () => void change({ color: color.value }));
-    this.name(row, list.name, T.listName, async (name) => {
+    this.nameField(row, list.name, T.listName, async (name) => {
       if (plugin.settings.lists.some((l, j) => j !== i && l.name.toLowerCase() === name.toLowerCase())) return this.display();
       await change({ name });
       const n = await plugin.library.rename("status", list.name, name);
@@ -148,7 +148,7 @@ export class PlacesSettingTab extends PluginSettingTab {
     }
   }
 
-  private category(el: HTMLElement, c: Category, i: number): void {
+  private categoryRows(el: HTMLElement, c: Category, i: number): void {
     const { plugin } = this;
     const change = async (part: Partial<Category>, redraw = false) => {
       await plugin.save({ categories: plugin.settings.categories.map((x, j) => (i === j ? { ...x, ...part } : x)) });
@@ -163,7 +163,7 @@ export class PlacesSettingTab extends PluginSettingTab {
     head.createSpan({ cls: "mp-set-sub", text: c.criteria.map((r) => (r.weight === 1 ? r.name : `${r.name} ×${r.weight}`)).join(", ") });
 
     const row = box.createDiv("mp-set-row");
-    this.name(row, c.name, T.listName, async (name) => {
+    this.nameField(row, c.name, T.listName, async (name) => {
       if (plugin.settings.categories.some((x, j) => j !== i && x.name.toLowerCase() === name.toLowerCase())) return this.display();
       await change({ name });
       const n = await plugin.library.rename("category", c.name, name);
@@ -187,7 +187,7 @@ export class PlacesSettingTab extends PluginSettingTab {
         const criteria = part ? c.criteria.map((x, j) => (j === k ? { ...x, ...part } : x)) : c.criteria.filter((_, j) => j !== k);
         return change({ criteria }, true);
       };
-      this.name(line, r.name, S.scores.criterion, async (name) => {
+      this.nameField(line, r.name, S.scores.criterion, async (name) => {
         if (!keyOf(name) || c.criteria.some((x, j) => j !== k && keyOf(x.name) === keyOf(name))) return this.display();
         await put({ name });
       });
@@ -197,7 +197,7 @@ export class PlacesSettingTab extends PluginSettingTab {
     });
     const add = box.createEl("button", { cls: "mp-button is-quiet", text: T.addCriterion });
     add.addEventListener("click", () => {
-      void change({ criteria: [...c.criteria, { name: this.free(T.newCriterion, c.criteria), weight: 1 }] }, true);
+      void change({ criteria: [...c.criteria, { name: this.freeName(T.newCriterion, c.criteria), weight: 1 }] }, true);
     });
   }
 }

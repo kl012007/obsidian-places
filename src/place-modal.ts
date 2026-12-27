@@ -4,7 +4,7 @@ import { today } from "./library";
 import type MyPlaces from "./main";
 import { type Draft, type Place, readDates } from "./place";
 import type { Found } from "./providers";
-import { listOf } from "./settings-data";
+import { categoryById, listOf } from "./settings-data";
 import { S } from "./strings";
 import { colorOf, dot, iconOf, star, textButton } from "./ui";
 import { openNote } from "./card";
@@ -41,7 +41,7 @@ export class PlaceModal extends Modal {
     this.draft = { ...draft };
     if (!options.place) {
       this.draft.status ??= (plugin.settings.lists.find((l) => !l.visited) ?? plugin.settings.lists[0])?.name;
-      this.draft.category ??= plugin.settings.categories[0]?.name;
+      this.draft.category ??= categoryById(plugin.settings, "other").name;
     }
   }
 

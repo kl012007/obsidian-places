@@ -7,6 +7,7 @@ import {
   type MapMouseEvent,
   type MapTouchEvent,
   Popup,
+  type MapGeoJSONFeature,
   type PointLike,
   type PositionAnchor,
   ScaleControl,
@@ -37,6 +38,8 @@ export interface MapEvents {
   place(path: string): void;
   /** A shop or sight of the background map was tapped. */
   poi(found: Found): void;
+  /** Several places on the same spot were tapped. */
+  group(paths: string[], event: MouseEvent): void;
   /** An empty part of the map was tapped. */
   empty(): void;
   /** Right-click, or press and hold. */
@@ -89,6 +92,7 @@ export function osmOfTile(id: unknown): OsmId | undefined {
 
 /** How long to press and hold. */
 const HOLD = 500;
+const DEEPEST = 20;
 const BESIDE_PIN: Record<PositionAnchor, [number, number]> = {
   center: [0, 0], top: [0, 8], "top-left": [0, 8], "top-right": [0, 8], bottom: [0, -48], "bottom-left": [0, -48], "bottom-right": [0, -48], left: [20, -22], right: [-20, -22],
 };
@@ -118,7 +122,7 @@ export class PlaceMap {
       // So that the whole earth fits.
       zoom: camera?.zoom ?? Math.max(0.3, Math.log2((Math.PI * 0.82 * Math.min(el.clientWidth, el.clientHeight)) / 512) || 1.4),
       minZoom: 0,
-      maxZoom: 20,
+      maxZoom: DEEPEST,
       attributionControl: false,
       style: outlineStyle(this.look()),
       dragRotate: false,
@@ -212,8 +216,9 @@ export class PlaceMap {
           type: "geojson",
           data: this.features(),
           cluster: true,
-          clusterRadius: 38,
-          clusterMaxZoom: 17,
+          clusterRadius: 30,
+          clusterMaxZoom: DEEPEST,
+          maxzoom: DEEPEST + 1,
           clusterProperties: Object.fromEntries(colors.map((_, i) => [`l${i}`, ["+", ["case", ["==", ["get", "list"], i], 1, 0]]])),
         },
         chosen: { type: "geojson", data: collection() },
@@ -246,7 +251,6 @@ export class PlaceMap {
             // In twelfths, so that there aren't more pictures than needed.
             "icon-image": ["concat", "group|", ["get", "point_count"], ...colors.flatMap((c, i) => [`|${c}:`, ["ceil", ["*", 12, ["/", ["get", `l${i}`], ["get", "point_count"]]]]])],
             "icon-allow-overlap": true,
-            "icon-ignore-placement": true,
           },
         },
         { id: "draft", type: "symbol", source: "draft", layout: { "icon-image": ["get", "image"], "icon-anchor": "bottom", "icon-offset": [0, 3], "icon-allow-overlap": true } },
@@ -395,14 +399,22 @@ export class PlaceMap {
     if (Date.now() - this.menuAt < 400) return;
     const own = this.hit(e.point, ["chosen", "dots", "groups"], 4);
     if (own?.properties.point_count) {
-      const [lng, lat] = (own.geometry as Point).coordinates;
-      void (this.map.getSource("places") as GeoJSONSource).getClusterExpansionZoom(own.properties.cluster_id as number).then((zoom) => this.map.easeTo({ center: [lng, lat], zoom: Math.min(zoom + 0.3, 19) }));
-      return;
+      return void this.openGroup(own, e.originalEvent);
     }
     if (own) return this.events.place(own.properties.path as string);
     const poi = this.pois(e.point, 10)[0];
     if (poi) this.events.poi(poi);
     else this.events.empty();
+  }
+
+  /** Goes closer until the group falls apart. Places on the very same spot never do, so those are listed. */
+  private async openGroup(group: MapGeoJSONFeature, event: MouseEvent): Promise<void> {
+    const source = this.map.getSource("places") as GeoJSONSource;
+    const id = group.properties.cluster_id as number;
+    const zoom = await source.getClusterExpansionZoom(id);
+    if (zoom <= DEEPEST) return void this.map.easeTo({ center: (group.geometry as Point).coordinates as [number, number], zoom: Math.min(zoom + 0.3, DEEPEST) });
+    const places = await source.getClusterLeaves(id, 30, 0);
+    this.events.group(places.map((p) => p.properties!.path as string), event);
   }
 
   /** Named things of the background map around a point, the nearest first. */
@@ -425,6 +437,16 @@ export class PlaceMap {
         seen.add(name);
         return [{ name, lat, lng, kind: categoryOfPoi(p.class, p.subclass), address: "", city: "", country: "", osm: osmOfTile(f.id) }];
       });
+  }
+
+  /** What the map shows around a spot, once it is there. Null if this background map can't tell. */
+  async around(at: LatLng): Promise<Found[] | null> {
+    if (!this.map.getLayer("poi") || this.offline) return null;
+    await new Promise<void>((resolve) => {
+      window.setTimeout(resolve, 6000);
+      this.map.once("idle", () => resolve());
+    });
+    return this.pois(this.map.project([at.lng, at.lat]), 90).slice(0, 5);
   }
 
   private menu(at: LatLng, p: { x: number; y: number }, event: MouseEvent | Touch): void {

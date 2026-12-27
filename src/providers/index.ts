@@ -87,14 +87,16 @@ export class Providers {
     return parsePage(await getText(link.trim())) ?? parseLink(link);
   }
 
-  /** The place a link means. A link with only a name has to be searched for. */
+  /** The place a link means. One without its id is searched for by name, and has to be near the spot if there is one. */
   async locate(linked: Linked): Promise<Found | null> {
     if (linked.osm) {
       const found = await this.lookUp(linked.osm).catch(() => null);
       if (found) return found;
     }
-    if (linked.at || this.settings().search === "off") return null;
-    return (await this.search(linked.name, null))[0] ?? null;
+    const { at, name } = linked;
+    if (!name || this.settings().search === "off") return null;
+    const found = await this.search(name, at && { ...at, zoom: 15 });
+    return found.find((f) => !at || distance(f, at) < 300) ?? null;
   }
 
   /** All that can be found out about a place, for a note. Never fails: what isn't found is left out. */

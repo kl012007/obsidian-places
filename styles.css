@@ -24,7 +24,7 @@
   --mp-round: 12px;
   --mp-line: var(--background-modifier-border);
 }
-.theme-dark .my-places { --mp-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 18px rgba(0, 0, 0, 0.4); }
+.theme-dark .my-places { --mp-shadow: 0 0 0 1px var(--background-modifier-border), 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 18px rgba(0, 0, 0, 0.4); }
 .workspace-leaf-content[data-type="my-places-map"] .view-content.my-places { padding: 0; overflow: hidden; display: flex; position: relative; }
 .mp-stage { position: relative; flex: 1 1 auto; min-width: 0; overflow: hidden; }
 /* The map takes the colour behind a single area from here. */
@@ -190,6 +190,10 @@
 .mp-note-card .mp-picture { flex: 0 0 34%; max-width: 240px; min-height: 150px; }
 .mp-note-card .mp-picture img { min-height: 100%; }
 .mp-note-card .mp-card-state { gap: 8px; }
+.mp-note-card .mp-card-buttons { padding: 8px 4px 8px; }
+/* Obsidian has its own button in this corner while editing. */
+.markdown-source-view .mp-note-card .mp-card-state { padding-inline-end: 42px; }
+.markdown-source-view .mp-note-card:has(.mp-picture) .mp-card-state { padding-inline-end: 10px; }
 .is-phone .mp-note-card { flex-direction: column-reverse; }
 .is-phone .mp-note-card .mp-picture { flex: none; max-width: none; height: 150px; min-height: 0; }
 .mp-block .mp-scores { margin-top: 12px; }
@@ -203,9 +207,9 @@
 .mp-scores .mp-score-table :is(th, td):first-child { padding-inline-start: 4px; }
 .mp-score-table td.mp-score-cell { width: 55%; }
 .mp-score-edit { display: flex; align-items: center; gap: 10px; }
-.mp-bar { display: flex; flex: 1; min-width: 80px; max-width: 280px; cursor: pointer; --mp-grade: var(--text-faint); }
+.mp-bar { display: flex; flex: 1; min-width: 80px; max-width: 280px; cursor: pointer; }
 .mp-bar-step { flex: 1; padding: 9px 1.25px; }
-.mp-bar-step > span { display: block; height: 9px; border-radius: 2.5px; background: linear-gradient(to right, var(--mp-grade) var(--fill, 0%), var(--background-modifier-border) var(--fill, 0%)); }
+.mp-bar-step > span { display: block; height: 9px; border-radius: 2.5px; background: linear-gradient(to right, var(--mp-grade, var(--text-faint)) var(--fill, 0%), var(--background-modifier-border) var(--fill, 0%)); }
 .mp-bar-step:first-child > span { border-start-start-radius: 6px; border-end-start-radius: 6px; }
 .mp-bar-step:last-child > span { border-start-end-radius: 6px; border-end-end-radius: 6px; }
 .mp-bar:hover .mp-bar-step > span { filter: brightness(1.06); }

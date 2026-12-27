@@ -61,7 +61,8 @@ export const defaultCategories = (): Category[] => [
 
 export const DEFAULTS = (): Settings => ({
   folder: "Places",
-  template: "```place\n```\n\n{{description}}\n\n## Notes\n\n",
+  // The empty line is for the cursor. Obsidian puts it into the first line, and shows a block as code while the cursor is in it.
+  template: "\n```place\n```\n\n{{description}}\n\n## Notes\n\n",
   lists: [
     { name: "Been", color: "#1f9d6b", visited: true },
     { name: "Want to go", color: "#3b76e1", visited: false },

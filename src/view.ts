@@ -108,7 +108,8 @@ export class MapView extends ItemView {
   }, 400);
 
   private async startMap(camera: Camera | null): Promise<void> {
-    const { settings, providers } = this.plugin;
+    const { plugin } = this;
+    const { settings, providers } = plugin;
     // The map's code only runs once someone opens the map, so it doesn't slow down Obsidian's start.
     const module = await import("./map");
     if (!this.mapEl.isConnected) return;
@@ -117,6 +118,11 @@ export class MapView extends ItemView {
       this.map = new module.PlaceMap(this.mapEl, settings, providers.language, camera, {
         place: (path) => this.choose(path, false),
         poi: (found) => this.showFound(found),
+        group: (paths, event) => {
+          const menu = new Menu();
+          for (const p of paths.flatMap((path) => plugin.library.get(path) ?? [])) menu.addItem((i) => i.setTitle(p.name).setIcon(iconOf(settings, p.category)).onClick(() => this.choose(p.path, false)));
+          menu.showAtMouseEvent(event);
+        },
         empty: () => this.unchoose(),
         menu: (at, event, near) => this.mapMenu(at, event, near),
         moved: () => {
@@ -418,9 +424,13 @@ export class MapView extends ItemView {
 
   /** The form for a spot on the map, with its address and what is there. */
   addAt(at: LatLng, near: Found[] = []): void {
-    const { baseMap } = this.plugin.settings;
     this.unchoose();
-    this.add({ name: "", ...at }, { coming: this.around(at), near: near.length || baseMap === "streets" ? near : this.plugin.providers.nearby(at) });
+    this.add({ name: "", ...at }, { coming: this.around(at), near: near.length ? near : this.near(at) });
+  }
+
+  /** Shops and sights around a spot. The map knows them already, if it is the usual one. */
+  private async near(at: LatLng): Promise<Found[]> {
+    return (await this.map?.around(at)) ?? this.plugin.providers.nearby(at);
   }
 
   /** The address of a spot, for a place that the map doesn't know. */
@@ -433,14 +443,14 @@ export class MapView extends ItemView {
   async addLinked(linked: Linked): Promise<void> {
     await this.opening;
     const { providers } = this.plugin;
-    if (!linked.at || linked.osm) {
+    if (linked.osm || linked.name) {
       const found = await providers.locate(linked).catch(() => null);
       if (found) return this.goToFound(found);
     }
     if (!linked.at) return void new Notice(S.map.linkFailed);
     this.makeRoom(linked.at);
     this.map?.goTo(linked.at, 17.5);
-    this.add({ name: linked.name, ...linked.at, osm: linked.osm }, { coming: this.around(linked.at, linked.name) });
+    this.add({ name: linked.name, ...linked.at, osm: linked.osm }, { coming: this.around(linked.at, linked.name), near: linked.name ? [] : this.near(linked.at) });
   }
 
   /** From the clipboard. */

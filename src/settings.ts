@@ -117,17 +117,18 @@ export class PlacesSettingTab extends PluginSettingTab {
     const { devices } = this.plugin;
     const D = S.sync;
     el.empty();
-    const { sync, link } = devices;
-    if (link !== "ready" || !sync) {
-      const old = link === "old";
+    const { client } = devices;
+    const sync = client?.sync;
+    if (!sync) {
+      const old = client?.state === "old";
       new Setting(el).setName(old ? D.old : D.missing).setDesc(old ? D.oldHint : D.missingHint);
     } else {
-      if (!sync.devices.length) new Setting(el).setName(D.nobody).setDesc(D.nobodyHint).addButton((b) => b.setButtonText(D.connect).onClick(() => devices.openLink()));
+      if (!sync.devices.length) new Setting(el).setName(D.nobody).setDesc(D.nobodyHint).addButton((b) => b.setButtonText(D.connect).onClick(() => client.open()));
       for (const d of sync.devices) {
-        const on = !["absent", "off", "asked"].includes(d.state);
+        const on = !["absent", "old", "newer", "off", "asked"].includes(d.state);
         const row = new Setting(el).setName(d.name).setDesc(d.state === "synced" && d.left ? D.left(d.left) : D.states[d.state]);
-        if (on && d.state !== "waiting") row.addButton((b) => b.setButtonText(D.now).setDisabled(d.state === "syncing").onClick(() => sync.syncNow()));
-        if (d.state !== "absent") row.addToggle((t) => t.setValue(on).onChange((v) => sync.setSync(d.id, v)));
+        if (on && d.state !== "waiting" && d.state !== "declined") row.addButton((b) => b.setButtonText(D.now).setDisabled(d.state === "syncing").onClick(() => sync.syncNow(d.id)));
+        if (!["absent", "old", "newer"].includes(d.state)) row.addToggle((t) => t.setValue(on).onChange((v) => sync.setSync(d.id, v)));
       }
     }
     for (const a of sync?.away ?? []) {

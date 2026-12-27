@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { Library } from "../src/library";
 import { NoteStore } from "../src/note-store";
 import { DEFAULTS, type Settings } from "../src/settings-data";
-import { type Peer, readMemory, Sync } from "../src/sync";
-import { checkUnit, keyFor, mergeText, readNote, SETUP, writeNote } from "../src/units";
+import { Engine } from "obsidian-lan-link/src/sync/engine";
+import { checkUnit, keyFor, mergeText, readNote, SETUP, type Unit, writeNote } from "../src/units";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let clock = 1_000_000;
@@ -15,7 +15,7 @@ class Vault {
   trash: string[] = [];
   renamed: [string, string][] = [];
   onChange = () => {};
-  onGone = (_: string) => {};
+  onGone = (_: string, _to?: string) => {};
   /** What Obsidian knows about properties, which it finds out a moment later. */
   indexed = new Set<string>();
 
@@ -39,7 +39,7 @@ class Vault {
     f.file.path = to;
     this.files.set(to, f);
     this.renamed.push([path, to]);
-    this.onGone(path);
+    this.onGone(path, to);
     setTimeout(() => (this.indexed.add(to), this.onChange()), 3);
   }
   note(path: string) {
@@ -75,24 +75,27 @@ class Phone {
   peers = new Map<string, Phone>();
   asked: string[] = [];
   messages = 0;
-  sync: Sync;
+  sync: Engine<Unit>;
+  setupAt = 0;
+  saved: unknown;
   constructor(readonly name: string, readonly device: string) {
-    this.sync = this.open({ device });
+    this.saved = { device };
+    this.sync = this.open();
   }
   /** Obsidian starts, with what was saved before. */
-  open(saved: unknown): Sync {
-    const memory = readMemory(JSON.parse(JSON.stringify(saved)));
-    const store = new NoteStore(this.vault.app as never, this.vault.library, () => this.settings, { at: () => memory.setupAt, save: async (u) => void (this.settings = { ...this.settings, ...u }) });
-    const sync = new Sync(store, memory, (m, to) => this.send(m, to), { changed() {}, save() {}, asked: (p) => void this.asked.push(p.name) }, 1500);
+  open(): Engine<Unit> {
+    const store = new NoteStore(this.vault.app as never, this.vault.library, () => this.settings, { at: () => this.setupAt, save: async (u) => void (this.settings = { ...this.settings, ...u }) });
+    void store.read();
+    const sync = new Engine<Unit>({ store, partners: "ask", asked: (p) => void this.asked.push(p.name) }, { send: (m, to) => this.send(m, to), load: async () => this.saved, save: (m) => void (this.saved = JSON.parse(JSON.stringify(m))), patience: 1500 });
     // Collected for a moment, as the plugin does.
     let timer: ReturnType<typeof setTimeout>;
     this.vault.onChange = () => (clearTimeout(timer), (timer = setTimeout(() => this.sync.touch(), 20)));
-    this.vault.onGone = (p) => this.sync.deleted(keyFor(p));
+    this.vault.onGone = (p, to) => store.had(p) && (to ? this.sync.moved(keyFor(p), keyFor(to)) : this.sync.deleted(keyFor(p)));
     return sync;
   }
   change(part: Partial<Settings>) {
     this.settings = { ...this.settings, ...part };
-    this.sync.memory.setupAt = ++clock;
+    this.setupAt = ++clock;
     this.sync.touch();
   }
   send(m: unknown, to: string) {
@@ -104,7 +107,7 @@ class Phone {
     setTimeout(() => other.peers.get(this.name) === this && other.sync.receive(JSON.parse(text), { id: this.name, name: this.name }), 1);
   }
   tell() {
-    this.sync.setPeers([...this.peers.keys()].map((id): Peer => ({ id, name: id })));
+    this.sync.setPeers([...this.peers.keys()].map((id) => ({ id, name: id })));
   }
   state(other: Phone) {
     return this.sync.devices.find((d) => d.id === other.name)?.state;
@@ -218,10 +221,15 @@ describe.concurrent("Syncing places", () => {
 
   it("remembers what was deleted right after a restart, without a connection", async () => {
     const [a, b] = await synced((a) => (a.vault.place("Bar.md"), a.vault.place("Café.md")));
-    await apart(a, b, () => {
-      a.sync = a.open(a.sync.memory);
-      a.vault.drop("Bar.md");
-    });
+    await sleep(400);
+    disconnect(a, b);
+    a.sync.close();
+    a.sync = a.open();
+    await sleep(10);
+    a.vault.drop("Bar.md");
+    connect(a, b);
+    await until(() => a.state(b) !== "absent");
+    await quiet(a, b);
     expect([Object.keys(a.look()), Object.keys(b.look())]).toEqual([["Café.md"], ["Café.md"]]);
   });
   it("never writes over a note that isn't a place", async () => {

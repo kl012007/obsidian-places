@@ -37,8 +37,6 @@ export function hash(text: string): string {
 const isNote = (unit: Unit): unit is NoteUnit => "path" in unit;
 const sorted = (props: Properties): [string, unknown][] => Object.entries(props).sort(([a], [b]) => (a < b ? -1 : 1));
 
-/** Of what is in a note, wherever it is. A new file name can take the property "name" away, so that doesn't count. */
-export const contentSum = (unit: NoteUnit): string => hash(JSON.stringify([sorted(unit.props).filter(([k]) => k !== "name"), unit.body]));
 /** Doesn't depend on the order of the properties. */
 export const sumOf = (unit: Unit): string => hash(JSON.stringify(isNote(unit) ? [unit.path.normalize("NFC"), sorted(unit.props), unit.body] : [unit.lists, unit.categories]));
 

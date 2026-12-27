@@ -1,6 +1,7 @@
 import { debounce, ItemView, Menu, Notice, Platform, setIcon, type WorkspaceLeaf } from "obsidian";
 import { type Area, areaKey, contains } from "./area";
 import { copyCoordinates, facts, openNote, picture, placeCard, placeMenu } from "./card";
+import { dragSheet, offsetOf } from "./drag";
 import { distance, formatDistance, type LatLng } from "./geo";
 import { directLink, type Linked, type OsmId } from "./links";
 import type MyPlaces from "./main";
@@ -503,8 +504,20 @@ export class MapView extends ItemView {
 
   private buildSide(el: HTMLElement): void {
     this.sheet = el.createDiv("mp-side");
-    this.sheet.createDiv("mp-handle").addEventListener("click", () => this.toggleSide());
+    const handle = this.sheet.createDiv("mp-handle");
     const head = this.sheet.createDiv("mp-side-head");
+    dragSheet(this.sheet, [handle, head], {
+      active: () => this.narrow,
+      // The styles know where it goes: it leaves its head visible, or nothing while there is a card.
+      down: () => {
+        this.contentEl.removeClass("is-side-open");
+        const down = offsetOf(this.sheet);
+        this.contentEl.toggleClass("is-side-open", this.side);
+        return down;
+      },
+      done: (open) => this.openSide(open),
+    });
+    handle.addEventListener("click", () => this.toggleSide());
     this.count = head.createDiv({ cls: "mp-count", attr: { "aria-live": "polite" } });
     this.count.addEventListener("click", () => this.narrow && this.toggleSide());
     const sort = head.createEl("select", { cls: "dropdown mp-sort", attr: { "aria-label": S.list.sort } });
@@ -527,7 +540,11 @@ export class MapView extends ItemView {
   }
 
   private toggleSide(): void {
-    this.side = !this.side;
+    this.openSide(!this.side);
+  }
+
+  private openSide(open: boolean): void {
+    this.side = open;
     this.showSide();
     this.remember();
   }

@@ -37,7 +37,7 @@ export function readNominatim(p: NominatimPlace): Found {
     name,
     lat: Number(p.lat),
     lng: Number(p.lon),
-    kind: kindOf(tags, p.category, p.type),
+    kind: kindOf(tags, p.category, p.type, name),
     address: [...new Set([road, part, country === "tr" && town !== city ? town : "", a.postcode])].filter((v) => v && v !== name).join(", "),
     city,
     country: a.country ?? "",

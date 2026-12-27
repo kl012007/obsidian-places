@@ -1,5 +1,6 @@
 import type { LatLng } from "../geo";
 import type { OsmId } from "../links";
+import { fold } from "../place";
 import { categoryOfTag } from "../poi";
 
 /** A place that a search or the map found. */
@@ -45,10 +46,14 @@ export const fromTags = (t: Tags): Pick<Found, "website" | "phone" | "hours" | "
 
 const KEYS = ["amenity", "tourism", "shop", "historic", "leisure", "natural", "craft", "place", "sport"];
 
+const PALACE = /(^| )(palace|castle|sarayi|kalesi|hisari|schloss)$|^(schloss|chateau|palais|palazzo|palacio|castello|castillo) /;
+
 /** Something can be a museum and a tower at once, so the first of these keys that says something counts. */
-export function kindOf(tags: Tags, key = "", value = ""): string {
+export function kindOf(tags: Tags, key = "", value = "", name = ""): string {
   const found = [...(value ? [categoryOfTag(key, value)] : []), ...KEYS.filter((k) => tags[k]).map((k) => categoryOfTag(k, tags[k]!))];
-  return found.find((k) => k !== "other") ?? "other";
+  const kind = found.find((k) => k !== "other") ?? "other";
+  // The grounds of a palace are a park in OpenStreetMap, and are often what a search finds.
+  return (kind === "nature" || kind === "other") && PALACE.test(fold(name)) ? "sight" : kind;
 }
 
 /** A street with a number after it, or before it where that is the custom. */

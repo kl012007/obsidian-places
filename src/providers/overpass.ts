@@ -28,7 +28,7 @@ export function readOverpass(answer: OverpassAnswer, language: string): Found[] 
         name,
         lat: at.lat,
         lng: at.lon,
-        kind: kindOf(t),
+        kind: kindOf(t, "", "", name),
         address: [street(t["addr:street"], t["addr:housenumber"], t["addr:country"]), t["addr:postcode"]].filter(Boolean).join(", "),
         city: t["addr:city"] ?? "",
         country: "",

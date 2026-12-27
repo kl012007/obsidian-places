@@ -104,7 +104,7 @@
 .mp-map-buttons .mp-icon-button + .mp-icon-button { border-top: 1px solid var(--mp-line); }
 .mp-toggle-side[aria-pressed="true"] { color: var(--text-accent); }
 .my-places .mp-offline { position: absolute; left: 50%; bottom: 46px; z-index: 4; display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(420px, calc(100% - 130px)); height: auto; padding: 7px 13px; border: 0; border-radius: 12px; font-size: 12px; line-height: 1.35; text-align: start; white-space: normal; color: var(--text-normal); background: var(--background-primary); box-shadow: var(--mp-shadow); transform: translateX(-50%); --icon-size: 16px; }
-.mp-no-map { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; padding: 110px 24px 24px; text-align: center; color: var(--text-muted); background: var(--background-secondary); --icon-size: 30px; }
+.mp-no-map { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; padding: 150px 24px 24px; text-align: center; color: var(--text-muted); background: var(--background-secondary); --icon-size: 30px; }
 .mp-no-map p { max-width: 380px; margin: 0; }
 .has-no-map .mp-map-buttons .mp-icon-button:not(.mp-toggle-side) { display: none; }
 
@@ -154,7 +154,11 @@
 .mp-empty p { margin: 0; }
 
 /* ---- Phones and narrow panes: the list is a sheet over the map ---- */
-.my-places.is-narrow .mp-side { position: absolute; left: 0; right: 0; bottom: 0; z-index: 12; display: flex; width: auto; height: 62%; border: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.18); transform: translateY(calc(100% - 58px - var(--safe-area-inset-bottom, 0px))); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.my-places { --mp-below: var(--safe-area-inset-bottom, 0px); }
+/* Obsidian's own bar floats over the bottom of the window on phones. Room for it, but not while it is hidden or behind the keyboard. */
+.is-phone:is(.is-floating-nav, .auto-full-screen) .my-places { --mp-below: max(0px, var(--navbar-height, 0px) + max(var(--navbar-bottom-offset, 0px), var(--safe-area-inset-bottom, 0px)) - var(--keyboard-height, 0px)); }
+.is-phone.is-hidden-nav .my-places { --mp-below: max(0px, var(--safe-area-inset-bottom, 0px) - var(--keyboard-height, 0px)); }
+.my-places.is-narrow .mp-side { position: absolute; left: 0; right: 0; bottom: 0; z-index: 12; display: flex; width: auto; height: calc(58% + var(--mp-below)); max-height: 80%; border: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.18); transform: translateY(calc(100% - 58px - var(--mp-below))); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .my-places.is-narrow.is-side-open .mp-side { transform: none; }
 .my-places.is-narrow.has-card:not(.is-side-open) .mp-side { transform: translateY(100%); }
 .is-narrow .mp-handle { display: flex; justify-content: center; flex: none; height: 14px; padding-top: 7px; }
@@ -162,20 +166,20 @@
 .is-narrow .mp-side-head { padding: 4px 14px 10px 18px; }
 .is-narrow .mp-count { flex: 1; line-height: 32px; }
 .is-narrow .mp-row { min-height: 56px; }
-.is-narrow .mp-rows { padding-bottom: calc(16px + var(--safe-area-inset-bottom, 0px)); }
+.is-narrow .mp-rows { padding-bottom: calc(16px + var(--mp-below)); }
 .is-narrow .mp-stage { position: absolute; inset: 0; }
 .is-narrow .mp-top { top: 10px; left: 10px; right: 10px; }
 .is-narrow .mp-search, .is-narrow .mp-results { width: 100%; }
 .is-narrow .mp-search { height: 44px; }
 .is-narrow .mp-chips { flex-wrap: nowrap; overflow-x: auto; width: auto; margin: 0 -10px; padding: 0 10px 10px; scrollbar-width: none; }
 .is-narrow .mp-chips::-webkit-scrollbar { display: none; }
-.is-narrow .mp-map-buttons { bottom: calc(72px + var(--safe-area-inset-bottom, 0px)); }
+.is-narrow .mp-map-buttons { bottom: calc(72px + var(--mp-below)); }
 .is-narrow .mp-toggle-side { display: none; }
 .is-narrow .mp-map-buttons .mp-icon-button { width: 42px; height: 42px; }
-.is-narrow .maplibregl-ctrl-bottom-left { bottom: calc(58px + var(--safe-area-inset-bottom, 0px)); }
+.is-narrow .maplibregl-ctrl-bottom-left { bottom: calc(58px + var(--mp-below)); }
 .is-narrow .maplibregl-ctrl-scale { display: none; }
-.is-narrow .mp-offline { bottom: calc(100px + var(--safe-area-inset-bottom, 0px)); }
-.is-narrow .mp-docked, .has-no-map .mp-docked { position: absolute; left: 10px; right: 10px; bottom: calc(10px + var(--safe-area-inset-bottom, 0px)); z-index: 11; display: block; }
+.is-narrow .mp-offline { bottom: calc(100px + var(--mp-below)); }
+.is-narrow .mp-docked, .has-no-map .mp-docked { position: absolute; left: 10px; right: 10px; bottom: calc(10px + var(--mp-below)); z-index: 11; display: block; }
 .is-narrow .mp-card, .has-no-map .mp-card { width: 100%; max-width: 460px; margin: 0 auto; }
 .is-narrow .mp-card .mp-picture { height: 96px; }
 .is-narrow.has-card .mp-map-buttons, .is-narrow.has-card .maplibregl-ctrl-bottom-left { visibility: hidden; }
@@ -285,3 +289,13 @@
 .mp-set-category[open] { padding-bottom: 12px; }
 .mp-set-category[open] > :not(summary) { margin-inline: 32px 4px; }
 .mp-set-row.is-criterion { padding: 3px 0; }
+
+/* ---- Phones: the last word ---- */
+.my-places .mp-icon-button, .mp-block .mp-icon-button, .mp-modal .mp-icon-button { padding: 0; }
+.my-places.is-narrow:not(.is-side-open) :is(.mp-filter, .mp-rows) { visibility: hidden; }
+.is-phone .mp-scores .mp-score-table tbody th { overflow-wrap: break-word; }
+.is-phone .mp-score-table td.mp-score-cell { width: auto; }
+.is-phone .mp-scores input.mp-number { width: 40px; }
+.is-phone .mp-weight-cell { width: 48px; }
+.is-phone .mp-bar-step { padding-inline: 0.75px; }
+.is-phone .mp-score-tools, .is-phone .mp-add-row { min-width: 0; width: 100%; }

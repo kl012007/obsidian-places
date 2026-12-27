@@ -56,7 +56,9 @@ export async function getText(url: string, ask: Ask = {}): Promise<string> {
       const headers: Record<string, string> = { "User-Agent": agent };
       if (ask.language) headers["Accept-Language"] = ask.language;
       const res = await Promise.race([
-        requestUrl({ url, headers, throw: false, ...(ask.body === undefined ? {} : { method: "POST", body: ask.body, contentType: "application/x-www-form-urlencoded" }) }),
+        requestUrl({ url, headers, throw: false, ...(ask.body === undefined ? {} : { method: "POST", body: ask.body, contentType: "application/x-www-form-urlencoded" }) }).catch((e: Error) => {
+          throw /net::|network|internet/i.test(e.message) ? new Error(S.errors.offline) : e;
+        }),
         late,
       ]);
       if (res.status >= 400) throw new HttpError(res.status);

@@ -28,6 +28,7 @@ export const S = {
     yours: "Your places",
     online: "On the map",
     searching: "Searching…",
+    searchFailed: (why: string) => `The search didn't work: ${why}`,
     nothing: "Nothing found",
     searchFor: (q: string) => `Search for “${q}”`,
     pressEnter: "Press Enter, or tap here",

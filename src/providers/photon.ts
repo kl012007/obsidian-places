@@ -27,7 +27,7 @@ export function readPhoton(answer: PhotonAnswer): Found[] {
         name,
         lat,
         lng,
-        kind: kindOf({}, s("osm_key"), s("osm_value")),
+        kind: kindOf({}, s("osm_key"), s("osm_value"), name),
         address: [...new Set([road, s("district") || s("locality"), turkish ? s("city") : ""])].filter((v) => v && v !== name).join(", "),
         city: turkish ? s("state") || s("city") : s("city") || (isCity ? name : "") || s("county") || s("state"),
         country: s("country"),

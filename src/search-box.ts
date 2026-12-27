@@ -55,7 +55,7 @@ export class SearchBox extends Component {
     this.input.addEventListener("input", () => this.typed());
     this.input.addEventListener("focus", () => this.input.value.trim() && this.results.toggle(this.list.length > 0 || !!this.note));
     this.input.addEventListener("keydown", (e) => this.key(e));
-    this.registerDomEvent(document, "pointerdown", (e) => {
+    this.registerDomEvent(this.parent.doc, "pointerdown", (e) => {
       if (!this.parent.contains(e.target as Node)) this.results.hide();
     });
   }
@@ -99,15 +99,7 @@ export class SearchBox extends Component {
     if (!query) return this.draw([]);
     const direct = this.direct(query);
     if (direct) return this.draw([direct]);
-    const mine = sortPlaces(plugin.library.all().filter((p) => matches(p, query)), "score", () => 0)
-      .slice(0, 4)
-      .map((p, i): Suggestion => ({
-        icon: "", place: p, title: p.name, sub: [p.category, p.city].filter(Boolean).join(" · "), head: i ? undefined : S.map.yours,
-        go: () => {
-          this.close();
-          this.events.own(p);
-        },
-      }));
+    const mine = this.mine(query);
     if (plugin.settings.search === "off") return this.draw(mine, mine.length ? "" : S.map.nothing);
     const ask: Suggestion = { icon: "search", title: S.map.searchFor(query), sub: S.map.pressEnter, go: () => void this.searchOnline(query) };
     if (query.length < 3 || !plugin.providers.whileTyping) return this.draw([...mine, ask]);
@@ -121,6 +113,18 @@ export class SearchBox extends Component {
         .then((found) => stale() || this.draw([...mine, ...this.asSuggestions(found), ask]))
         .catch(console.error);
     }, 350);
+  }
+
+  private mine(query: string): Suggestion[] {
+    return sortPlaces(this.plugin.library.all().filter((p) => matches(p, query)), "score", () => 0)
+      .slice(0, 4)
+      .map((p, i): Suggestion => ({
+        icon: "", place: p, title: p.name, sub: [p.category, p.city].filter(Boolean).join(" · "), head: i ? undefined : S.map.yours,
+        go: () => {
+          this.close();
+          this.events.own(p);
+        },
+      }));
   }
 
   private asSuggestions(found: Found[]): Suggestion[] {
@@ -139,12 +143,13 @@ export class SearchBox extends Component {
   private async searchOnline(query: string): Promise<void> {
     if (!query || this.plugin.settings.search === "off") return;
     const turn = ++this.turn;
-    this.draw([], S.map.searching);
+    const mine = this.mine(query);
+    this.draw(mine, S.map.searching);
     try {
       const found = await this.plugin.providers.search(query, this.events.near());
-      if (turn === this.turn) this.draw(this.asSuggestions(found), found.length ? "" : S.map.nothing);
+      if (turn === this.turn) this.draw([...mine, ...this.asSuggestions(found)], found.length ? "" : S.map.nothing);
     } catch (e) {
-      if (turn === this.turn) this.draw([], (e as Error).message);
+      if (turn === this.turn) this.draw(mine, S.map.searchFailed((e as Error).message));
     }
   }
 

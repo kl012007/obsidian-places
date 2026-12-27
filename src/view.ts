@@ -103,8 +103,9 @@ export class MapView extends ItemView {
   }
 
   private remember = debounce(() => {
-    const camera = this.map?.camera;
-    if (camera) this.app.saveLocalStorage(REMEMBER, { camera, sort: this.sort, side: this.side, area: this.area ? areaKey(this.area.osm) : undefined } satisfies Remembered);
+    // Without a map, where it was last stays as it is.
+    const camera = this.map?.camera ?? ((this.app.loadLocalStorage(REMEMBER) ?? {}) as Remembered).camera;
+    this.app.saveLocalStorage(REMEMBER, { camera, sort: this.sort, side: this.side, area: this.area ? areaKey(this.area.osm) : undefined } satisfies Remembered);
   }, 400);
 
   private async startMap(camera: Camera | null): Promise<void> {

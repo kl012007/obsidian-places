@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { Providers } from "../src/providers";
 import { getText, setVersion } from "../src/providers/http";
+import { kindOf } from "../src/providers/found";
 import { readNominatim } from "../src/providers/nominatim";
 import { readOverpass } from "../src/providers/overpass";
 import { readPhoton } from "../src/providers/photon";
@@ -25,6 +26,14 @@ describe("reading answers", () => {
       name: "Galata Tower", kind: "sight", city: "Istanbul", country: "Turkey", address: "Büyük Hendek Caddesi, Kuledibi, Beyoğlu, 34420",
       osm: { type: "way", id: 23236783 }, phone: "+90 212 293 81 80", hours: "09:00-20:30", wikidata: "Q91274", website: "https://muze.gen.tr/muze-detay/galatakulesi",
     });
+  });
+
+  it("takes the grounds of a palace for a sight, but not a park named after one", () => {
+    expect(kindOf({}, "leisure", "park", "Dolmabahçe Palace")).toBe("sight");
+    expect(kindOf({}, "leisure", "park", "Dolmabahçe Sarayı")).toBe("sight");
+    expect(kindOf({}, "leisure", "park", "Château de Chantilly")).toBe("sight");
+    expect(kindOf({}, "leisure", "park", "Palace Park")).toBe("nature");
+    expect(kindOf({}, "tourism", "hotel", "Çırağan Palace")).toBe("hotel");
   });
 
   it("Photon (written after its documentation)", () => {

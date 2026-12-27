@@ -42,7 +42,7 @@ New places go to the folder `Places`. You can move them anywhere, because every 
 
 ## Sync between your devices
 
-Optional, and needs the plugin [LAN Link](https://github.com/kl012007/obsidian-lan-link) 1.0.0 or newer on each device. Connect the devices with it, then turn each other on under **Your other devices** in the settings of My Places, on both. Only do this with your own devices: they get the notes of all your places and can change them.
+Optional, and needs the plugin [LAN Link](https://github.com/kl012007/obsidian-lan-link) 1.0.0 or newer and My Places 1.1.0 or newer on each device. Connect the devices with it, then turn each other on under **Your other devices** in the settings of My Places, on both. Only do this with your own devices: they get the notes of all your places and can change them.
 
 - Your places, lists and categories are kept the same. Other notes, attachments and the rest of the settings stay where they are.
 - Changes made apart from each other are put together, each property by itself. If both devices changed the same one, the later change stays. If both changed the same lines of the text, both versions are kept, one below the other.

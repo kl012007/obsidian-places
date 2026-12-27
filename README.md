@@ -69,7 +69,7 @@ Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributor
 
 Tested in Obsidian 1.16.2 on Linux, with live answers from OpenFreeMap, Nominatim, Wikipedia and Wikidata: adding places, scores, filters, areas, dark mode, a restart, no connection and 2,000 places. The phone layout was only looked at in Obsidian's phone emulation.
 
-Syncing was only tested with simulated devices, not in Obsidian or over a real network.
+Syncing was tested with simulated devices, and between two copies of Obsidian on one computer, with a LAN Link changed to accept that computer's address: new places, changes to the same place on both, and a restart. Not over a real Wi-Fi.
 
 Not tested: real phones, Windows and macOS, live answers from Photon and Overpass (they couldn't be reached, so only made-up answers were tested), Wikipedia pictures, short Google Maps links and your own map servers. In the phone emulation, press and hold opened the menu for adding a place, but adding one that way wasn't tried to the end.
 

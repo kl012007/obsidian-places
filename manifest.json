@@ -1,7 +1,7 @@
 {
   "id": "my-places",
   "name": "My Places",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minAppVersion": "1.11.4",
   "description": "A map of the earth with the places you have been to and want to go to. Every place is a note with its own scoring table, and details come from free map data.",
   "author": "kl012007",
